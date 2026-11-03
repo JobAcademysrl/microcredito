@@ -21,24 +21,67 @@
   });
   if (/azienda/.test(location.hash)) select(d.getElementById('tab-azienda'));
 
-  // forms: file checks before sending
+  // forms: saved in the MIA platform database (Supabase, EU), documents in its private bucket,
+  // then the notifica-cliente function emails Job Academy and the client. ?ref=CODICE links the request to an agent.
+  var SB_URL = 'https://mleimczuxvwhtaqqkhtx.supabase.co', SB_KEY = 'sb_publishable_O57uzctaqRvVMpQEMXEWQg_PSzAdKET';
+  var db = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } }) : null;
+  var ref = (new URLSearchParams(location.search).get('ref') || '').toUpperCase();
   var MAX = 10 * 1024 * 1024, OK = /\.(pdf|jpe?g|png)$/i;
+  var FALLBACK = ' Se il problema continua scrivici su WhatsApp al +39 350 159 1719 o a info@jobacademyilma.com.';
+  function uid() { return crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); }
+  function errMsg(e) {
+    var m = (e && (e.message || e.error_description)) || '';
+    if (/fetch|network|load failed/i.test(m)) return 'Connessione non riuscita. Controlla la rete e riprova.' + FALLBACK;
+    if (/obbligatori|consenso|non valido/i.test(m)) return m + '.';
+    return 'Invio non riuscito. Riprova tra qualche istante.' + FALLBACK;
+  }
   d.querySelectorAll('[data-form]').forEach(function (f) {
-    var next = f.querySelector('input[name="_next"]');
-    if (next && next.value.indexOf('{{') === 0) next.value = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '') + 'grazie.html';
     f.addEventListener('submit', function (e) {
-      var err = f.querySelector('.err'), total = 0, bad = '';
+      e.preventDefault();
+      var err = f.querySelector('.err'), b = f.querySelector('button[type=submit]'), label = b.textContent, files = [], bad = '', big = '';
+      if (!f.checkValidity()) { err.textContent = 'Compila i campi obbligatori e dai il consenso privacy.'; f.reportValidity(); return; }
       f.querySelectorAll('input[type=file]').forEach(function (inp) {
-        [].forEach.call(inp.files, function (file) { total += file.size; if (!OK.test(file.name)) bad = file.name; });
+        var doc = inp.name.replace(/^attachment_/, '').replace(/_/g, '-');
+        [].forEach.call(inp.files, function (file) {
+          if (!OK.test(file.name)) bad = file.name;
+          if (file.size > MAX) big = file.name;
+          files.push({ doc: doc, file: file });
+        });
       });
-      if (bad) { e.preventDefault(); err.textContent = 'Il file "' + bad + '" non è PDF, JPG o PNG.'; return; }
-      if (total > MAX) { e.preventDefault(); err.textContent = 'Gli allegati pesano ' + (total / 1048576).toFixed(1) + ' MB: il massimo è 10 MB. Riduci o comprimi i file.'; return; }
-      err.textContent = '';
-      // record when consent was given (sent with the request as proof of consent)
-      var ct = f.querySelector('[data-consent-time]');
-      if (ct) ct.value = new Date().toLocaleString('it-IT', { timeZone: 'Europe/Rome' }) + ' (ora italiana)';
-      var b = f.querySelector('button[type=submit]');
-      b.disabled = true; b.textContent = 'Invio in corso…';
+      if (bad) { err.textContent = 'Il file "' + bad + '" non è PDF, JPG o PNG.'; return; }
+      if (big) { err.textContent = 'Il file "' + big + '" supera i 10 MB. Riducilo o comprimilo.'; return; }
+      if (!db) { err.textContent = 'Il modulo non si è caricato del tutto. Ricarica la pagina e riprova.' + FALLBACK; return; }
+      err.textContent = ''; b.disabled = true; b.textContent = 'Invio in corso…';
+      var v = function (n) { var el = f.elements[n]; return el ? String(el.value || '').trim() : ''; };
+      var chk = function (n) { var el = f.elements[n]; return !!(el && el.checked); };
+      var tipo = f.querySelector('[data-tipo]').dataset.tipo, folder = uid();
+      Promise.all(files.map(function (x, i) {
+        var path = folder + '/' + x.doc + '-' + (i + 1) + '.' + x.file.name.split('.').pop().toLowerCase();
+        return db.storage.from('documenti-clienti').upload(path, x.file, { contentType: x.file.type || undefined, upsert: false })
+          .then(function (r) { if (r.error) throw r.error; return path; });
+      })).then(function (paths) {
+        return db.rpc('submit_client', { p: {
+          t: tipo, ref: ref,
+          nome: v('Nome'), cognome: v('Cognome'), codice_fiscale: v('Codice fiscale').toUpperCase(),
+          ragione_sociale: v('Ragione sociale'), partita_iva: v('Partita IVA'), forma_giuridica: v('Forma giuridica'),
+          amministratore: v('Amministratore'), telefono: v('Telefono'), email: v('email'), importo: v('Importo di interesse (EUR)'),
+          attivita: tipo === 'azienda' ? v('Uso del finanziamento') : v('Attività'), documenti: paths,
+          amici_previsti: '0', amico: '', presentato_da: '',
+          consenso_privacy: chk('Consenso trattamento dati (obbligatorio)') ? 'true' : 'false',
+          consenso_inoltro: chk("Consenso inoltro all'ente erogatore (facoltativo)"),
+          versione_privacy: 'microcredito {{DATE}}'
+        } });
+      }).then(function (r) {
+        if (r.error) throw r.error;
+        var id = r.data && typeof r.data === 'object' ? r.data.id : r.data;
+        // the request is saved: an email failure must not stop the thank-you page
+        return db.functions.invoke('notifica-cliente', { body: { id: id } }).catch(function () {});
+      }).then(function () {
+        location.href = 'grazie.html';
+      }).catch(function (e2) {
+        if (window.console) console.error(e2);
+        err.textContent = errMsg(e2); b.disabled = false; b.textContent = label;
+      });
     });
   });
 
