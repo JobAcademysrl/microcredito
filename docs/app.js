@@ -44,7 +44,7 @@
         var doc = inp.name.replace(/^attachment_/, '').replace(/_/g, '-');
         [].forEach.call(inp.files, function (file) {
           if (!OK.test(file.name)) bad = file.name;
-          if (file.size > MAX) big = file.name;
+          if (file.size > MAX && /\.pdf$/i.test(file.name)) big = file.name; // photos are shrunk before sending
           files.push({ doc: doc, file: file });
         });
       });
@@ -54,12 +54,10 @@
       err.textContent = ''; b.disabled = true; b.textContent = 'Invio in corso…';
       var v = function (n) { var el = f.elements[n]; return el ? String(el.value || '').trim() : ''; };
       var chk = function (n) { var el = f.elements[n]; return !!(el && el.checked); };
-      var tipo = f.querySelector('[data-tipo]').dataset.tipo, folder = uid();
-      Promise.all(files.map(function (x, i) {
-        var path = folder + '/' + x.doc + '-' + (i + 1) + '.' + x.file.name.split('.').pop().toLowerCase();
-        return db.storage.from('documenti-clienti').upload(path, x.file, { contentType: x.file.type || undefined, upsert: false })
-          .then(function (r) { if (r.error) throw r.error; return path; });
-      })).then(function (paths) {
+      var tipo = f.querySelector('[data-tipo]').dataset.tipo, folder = uid(), failed = [];
+      uploadDocs(db, folder, files, function (n, tot) { b.textContent = 'Carico il documento ' + n + ' di ' + tot + '…'; }).then(function (up) {
+        failed = up.failed; var paths = up.paths;
+        b.textContent = 'Invio in corso…';
         return db.rpc('submit_client', { p: {
           t: tipo, ref: ref,
           nome: v('Nome'), cognome: v('Cognome'), codice_fiscale: v('Codice fiscale').toUpperCase(),
@@ -69,7 +67,7 @@
           amici_previsti: '0', amico: '', presentato_da: '',
           consenso_privacy: chk('Consenso trattamento dati (obbligatorio)') ? 'true' : 'false',
           consenso_inoltro: chk("Consenso inoltro all'ente erogatore (facoltativo)"),
-          versione_privacy: 'microcredito 2026-11-03'
+          versione_privacy: 'microcredito 2026-11-04'
         } });
       }).then(function (r) {
         if (r.error) throw r.error;
@@ -77,7 +75,7 @@
         // the request is saved: an email failure must not stop the thank-you page
         return db.functions.invoke('notifica-cliente', { body: { id: id } }).catch(function () {});
       }).then(function () {
-        location.href = 'grazie.html';
+        location.href = 'grazie.html' + (failed.length ? '?mancanti=' + encodeURIComponent(failed.join(', ')) : '');
       }).catch(function (e2) {
         if (window.console) console.error(e2);
         err.textContent = errMsg(e2); b.disabled = false; b.textContent = label;
