@@ -21,6 +21,15 @@
       </div>
     </div>
   </section>
+  <div class="wrap"><p class="notice" id="mancanti" hidden></p></div>
 </main>
+<script>
+(function () {
+  var m = new URLSearchParams(location.search).get('mancanti'), el = document.getElementById('mancanti');
+  if (!m || !el) return;
+  el.innerHTML = '<strong>Alcuni documenti non sono arrivati</strong>, probabilmente per la connessione. La richiesta è salvata: manda questi documenti su WhatsApp al +39 350 159 1719 o a info@jobacademyilma.com.';
+  el.hidden = false;
+})();
+</script>
 </body>
 </html>
