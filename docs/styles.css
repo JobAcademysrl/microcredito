@@ -321,3 +321,17 @@ label:not(.check) > select { display: block; margin-top: 6px; }
   .g-bar i, .g-bar i span, .scard .bar { transition: none; transform: none; opacity: 1; }
   .js .unveil { clip-path: none; transform: none; }
 }
+
+/* pulsante Scarica l'app nell'header */
+.nav-app { white-space: nowrap; }
+.nav-app .corto { display: none; }
+.nav .nav-app + .btn { margin-left: 0; }
+@media (max-width: 1340px) { .nav-links { gap: 18px; font-size: 14px; } .nav-app .lungo { display: none; } .nav-app .corto { display: inline; } }
+@media (max-width: 1180px) { .nav-links { display: none; } .nav .nav-app { margin-left: auto; } .nav-app .lungo { display: inline; } .nav-app .corto { display: none; } }
+@media (max-width: 560px) { .nav-app .lungo { display: none; } .nav-app .corto { display: inline; } .nav .wrap { gap: 8px; } .nav .brand { font-size: 0; gap: 0; } .nav .brand .brand-mark { font-size: 14px; } .nav .btn-sm { padding: 0 12px; } }
+
+.nav-links a { white-space: nowrap; }
+@media (max-width: 1340px) { .brand-sub { display: none; } }
+@media (max-width: 760px) { .nav-app .lungo { display: none; } .nav-app .corto { display: inline; } }
+
+@media (max-width: 1520px) and (min-width: 1181px) { .brand-sub { display: none; } .nav-app .lungo { display: none; } .nav-app .corto { display: inline; } }
