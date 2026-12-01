@@ -15,12 +15,12 @@
 
 ## Documenti utili per la domanda all'ente erogatore
 
-- Persona fisica: documento d'identità, codice fiscale, stato di famiglia, numero di telefono, email.
-- Azienda già esistente: documento d'identità dell'amministratore, visura camerale, ultimo bilancio (se presente), numero di telefono, email.
+- Impresa da aprire: carta d'identità e tessera sanitaria (richiedente e soci), curriculum vitae, abilitazioni obbligatorie per l'attività se servono (es. REC/SAB per la ristorazione), estratti conto personali degli ultimi 6 mesi, Centrale Rischi personale degli ultimi 36 mesi, elenco dei finanziamenti in corso, relazione sulla richiesta, presentazione dell'idea, preventivi, email e telefono, eventuale garante (morale o reale).
+- Impresa già aperta: carta d'identità e tessera sanitaria (legale rappresentante e soci), visura camerale, ultimi 3 Modelli Unico con ricevuta, bilancio provvisorio al 31/12/2025 e bozza al II trimestre 2026, contratto d'affitto o visura catastale della sede, estratti conto degli ultimi 6 mesi, Centrale Rischi degli ultimi 36 mesi, DURC, Uniemens degli ultimi 6 mesi, elenco degli affidamenti, relazione sulla richiesta, presentazione aziendale, preventivi, abilitazioni se servono, email, telefono e PEC, eventuale garante.
 
 ## Pagine
 
-- [Home]({{SITE_URL}}/): cos'è il microcredito, caratteristiche, tempi, documenti, modulo per chiedere informazioni (persona fisica / azienda), domande frequenti, contatti.
+- [Home]({{SITE_URL}}/): cos'è il microcredito, caratteristiche, tempi, documenti, modulo per chiedere informazioni (impresa da aprire / impresa già aperta), domande frequenti, contatti.
 - [Informativa privacy]({{SITE_URL}}/privacy.html)
 
 ## Contatti

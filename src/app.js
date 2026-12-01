@@ -25,6 +25,14 @@
   // then the notifica-cliente function emails Job Academy and the client. ?ref=CODICE links the request to an agent.
   var SB_URL = 'https://mleimczuxvwhtaqqkhtx.supabase.co', SB_KEY = 'sb_publishable_O57uzctaqRvVMpQEMXEWQg_PSzAdKET';
   var db = window.supabase ? window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false } }) : null;
+  // modulo completo: domande di prefattibilità e lista documenti, diversa per impresa da aprire e già aperta
+  function montaModuli() {
+    d.querySelectorAll('[data-form]').forEach(function (f) {
+      var box = f.querySelector('[data-jam-box]'), imp = f.querySelector('[data-impresa]');
+      if (box && window.JAModulo) JAModulo.monta(box, imp ? imp.dataset.impresa : 'startup');
+    });
+  }
+  if (window.JAModulo) { montaModuli(); JAModulo.caricaLista(db).then(montaModuli); }
   var ref = (new URLSearchParams(location.search).get('ref') || '').toUpperCase();
   var MAX = 10 * 1024 * 1024, OK = /\.(pdf|jpe?g|png)$/i;
   var FALLBACK = ' Se il problema continua scrivici su WhatsApp al +39 350 159 1719 o a info@jobacademyilma.com.';
@@ -40,21 +48,15 @@
       e.preventDefault();
       var err = f.querySelector('.err'), b = f.querySelector('button[type=submit]'), label = b.textContent, files = [], bad = '', big = '';
       if (!f.checkValidity()) { err.textContent = 'Compila i campi obbligatori e dai il consenso privacy.'; f.reportValidity(); return; }
-      f.querySelectorAll('input[type=file]').forEach(function (inp) {
-        var doc = inp.name.replace(/^attachment_/, '').replace(/_/g, '-');
-        [].forEach.call(inp.files, function (file) {
-          if (!OK.test(file.name)) bad = file.name;
-          if (file.size > MAX && /\.pdf$/i.test(file.name)) big = file.name; // photos are shrunk before sending
-          files.push({ doc: doc, file: file });
-        });
-      });
-      if (bad) { err.textContent = 'Il file "' + bad + '" non è PDF, JPG o PNG.'; return; }
-      if (big) { err.textContent = 'Il file "' + big + '" supera i 10 MB. Riducilo o comprimilo.'; return; }
+      var box = f.querySelector('[data-jam-box]'), jam = box && window.JAModulo ? JAModulo.raccogli(box) : null;
+      var jerr = box && window.JAModulo ? JAModulo.valida(box) : '';
+      if (jerr) { err.textContent = jerr; return; }
+      if (jam) files = JAModulo.perUpload(jam.files);
       if (!db) { err.textContent = 'Il modulo non si è caricato del tutto. Ricarica la pagina e riprova.' + FALLBACK; return; }
       err.textContent = ''; b.disabled = true; b.textContent = 'Invio in corso…';
       var v = function (n) { var el = f.elements[n]; return el ? String(el.value || '').trim() : ''; };
       var chk = function (n) { var el = f.elements[n]; return !!(el && el.checked); };
-      var tipo = f.querySelector('[data-tipo]').dataset.tipo, folder = uid(), failed = [];
+      var tipo = f.querySelector('[data-tipo]').dataset.tipo, folder = uid(), failed = [], completa = '';
       uploadDocs(db, folder, files, function (n, tot) { b.textContent = 'Carico il documento ' + n + ' di ' + tot + '…'; }).then(function (up) {
         failed = up.failed; var paths = up.paths;
         b.textContent = 'Invio in corso…';
@@ -63,7 +65,11 @@
           nome: v('Nome'), cognome: v('Cognome'), codice_fiscale: v('Codice fiscale').toUpperCase(),
           ragione_sociale: v('Ragione sociale'), partita_iva: v('Partita IVA'), forma_giuridica: v('Forma giuridica'),
           amministratore: v('Amministratore'), telefono: v('Telefono'), email: v('email'), importo: v('Importo di interesse (EUR)'),
-          attivita: tipo === 'azienda' ? v('Uso del finanziamento') : v('Attività'), documenti: paths,
+          attivita: jam ? [jam.richiesta.settore, jam.dati.relazione && jam.dati.relazione.finalita].filter(Boolean).join(' · ') : '', documenti: paths,
+          impresa: jam ? jam.impresa : '', richiesta: jam ? Object.assign({ fonte_modulo: 'sito-microcredito' }, jam.richiesta) : {},
+          dati: jam ? Object.assign({}, jam.dati, { relazione: Object.assign({ importo: v('Importo di interesse (EUR)') }, jam.dati.relazione || {}) }) : {},
+          voci: jam ? JAModulo.voci(files, paths) : [], non_serve: jam ? jam.non_serve : [],
+          consenso_finanziari: !!(jam && jam.consenso_fin), versione_informativa: window.JAModulo ? JAModulo.VERSIONE_INFORMATIVA : '',
           amici_previsti: '0', amico: '', presentato_da: '',
           consenso_privacy: chk('Consenso trattamento dati (obbligatorio)') ? 'true' : 'false',
           consenso_inoltro: chk("Consenso inoltro all'ente erogatore (facoltativo)"),
@@ -72,10 +78,12 @@
       }).then(function (r) {
         if (r.error) throw r.error;
         var id = r.data && typeof r.data === 'object' ? r.data.id : r.data;
+        completa = r.data && r.data.completa || '';
         // the request is saved: an email failure must not stop the thank-you page
         return db.functions.invoke('notifica-cliente', { body: { id: id } }).catch(function () {});
       }).then(function () {
-        location.href = 'grazie.html' + (failed.length ? '?mancanti=' + encodeURIComponent(failed.join(', ')) : '');
+        var q = []; if (failed.length) q.push('mancanti=' + encodeURIComponent(failed.join(', '))); if (completa) q.push('completa=' + encodeURIComponent(completa));
+        location.href = 'grazie.html' + (q.length ? '?' + q.join('&') : '');
       }).catch(function (e2) {
         if (window.console) console.error(e2);
         err.textContent = errMsg(e2); b.disabled = false; b.textContent = label;

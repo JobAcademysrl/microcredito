@@ -25,10 +25,14 @@
 </main>
 <script>
 (function () {
-  var m = new URLSearchParams(location.search).get('mancanti'), el = document.getElementById('mancanti');
-  if (!m || !el) return;
-  el.innerHTML = '<strong>Alcuni documenti non sono arrivati</strong>, probabilmente per la connessione. La richiesta è salvata: manda questi documenti su WhatsApp al +39 350 159 1719 o a info@jobacademyilma.com.';
-  el.hidden = false;
+  var q = new URLSearchParams(location.search), m = q.get('mancanti'), t = q.get('completa'), el = document.getElementById('mancanti');
+  var link = /^[0-9a-f-]{36}$/i.test(t || '') ? 'https://agenti.jobacademysrl.com/completa.html?t=' + t : '';
+  var h = '';
+  if (m) h += '<strong>Alcuni documenti non sono arrivati</strong>, probabilmente per la connessione. La richiesta è salvata: puoi rimandarli con il link qui sotto. ';
+  if (link) h += '<strong>Completa la pratica quando vuoi.</strong> Con questo link personale aggiungi i documenti che mancano e vedi cosa hai già mandato. Salvalo e non condividerlo: è solo tuo.<br><a class="btn" style="margin-top:12px" href="' + link + '">Apri il link per completare</a>';
+  else if (m) h += 'Se non riesci, il tuo consulente ti manda un link per caricarli. Non mandare documenti su WhatsApp.';
+  if (!h || !el) return;
+  el.innerHTML = h; el.hidden = false;
 })();
 </script>
 </body>

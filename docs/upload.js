@@ -54,7 +54,7 @@
       var x = items[i], n = i + 1;
       if (onStep) onStep(n, items.length);
       return shrink(x.file).then(function (file) {
-        var path = folder + '/' + x.doc + '-' + n + '.' + file.name.split('.').pop().toLowerCase();
+        var path = folder + '/' + (x.name || (x.doc + '-' + n)) + '.' + file.name.split('.').pop().toLowerCase(); // x.name: <codice>-<persona>-<ora>-<pagina>
         return putOnce(db, path, file).catch(function () { return putOnce(db, path, file); });
       }).then(function (p) { paths.push(p); }, function () { failed.push(x.file.name); })
         .then(function () { i++; return next(); });
